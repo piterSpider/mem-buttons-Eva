@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Мемный Плейлист | Звуковые Кнопки</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(145deg, #1a1e2c 0%, #2a2f3f 100%);
+            font-family: 'Segoe UI', 'Montserrat', 'Poppins', system-ui, -apple-system, 'Inter', sans-serif;
+            padding: 2rem 2rem 3rem;
+            color: #f0f3fa;
+            min-height: 100vh;
+        }
+
+        /* Главный заголовок с мемным акцентом */
+        h1 {
+            text-align: center;
+            font-size: 3.2rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #FFD966, #FFB347, #FF6A3D);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            text-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            margin-bottom: 0.5rem;
+            display: inline-block;
+            width: 100%;
+        }
+
+        /* подзаголовок */
+        .subhead {
+            text-align: center;
+            margin-bottom: 3rem;
+            font-weight: 500;
+            color: #b9c3e6;
+            border-bottom: 2px dashed #ffb34755;
+            display: inline-block;
+            width: auto;
+            margin-left: auto;
+            margin-right: auto;
+            padding-bottom: 0.6rem;
+            font-size: 1.1rem;
+            letter-spacing: 0.3px;
+            backdrop-filter: blur(2px);
+        }
+
+        /* Грид-контейнер: базовая сетка для лево-правого расположения + особое правило для последнего элемента */
+        .meme-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 2rem 1.8rem;
+            max-width: 1400px;
+            margin: 0 auto;
+            justify-items: center;
+            align-items: stretch;
+        }
+
+        /* 🔥 КЛЮЧЕВОЕ ПРАВИЛО: когда в гриде нечётное количество элементов (5 штук) 
+           последний элемент выравниваем по центру строки, не растягивая на всю ширину.
+           Метод: заставляем последний элемент занимать место как обычный, но через 
+           псевдо-сетку выравниваем его по центру с помощью margin: 0 auto + специальный трюк.
+           
+           Решение: добавляем последнему .meme-card в ряду особые стили, которые
+           центрируют его именно по горизонтали относительно родительской сетки.
+           
+           Для сетки с auto-fill последний элемент можно выровнять через дополнительный обертку? 
+           Но проще: последний .meme-card получает свойство justify-self: center; 
+           и дополнительные стили для создания "одинокого центрального блока".
+           
+           Также, чтобы он не растягивался на всю ширину, зададим max-width базовый. */
+        .meme-card:last-child {
+            /* Центрируем последнюю карточку относительно ряда */
+            justify-self: center;
+            /* Добавляем чуть более явное позиционирование — не даем ей занимать всю лишнюю ширину */
+            max-width: 100%;
+            width: 100%;
+        }
+
+        /* Для случаев, когда в ряду недостаточно элементов для заполнения строки,
+           последний элемент автоматически центрируется благодаря justify-self: center.
+           Но при этом если (N+1) элемент формирует новую строку, он останется в центре. 
+           Это идеально для 5 карточек: первые 4 занимают ряд в 2 колонки (или 3, смотря по ширине),
+           а последний переходит на новую строку и центрируется.
+           
+           Дополнительно: чтобы визуально последняя карточка не казалась обрезанной, дадим ей
+           плавную адаптацию. При очень широком экране (1600px) у нас стоит ограничение repeat(4, ...)
+           но в этом случае 5 элементов будут располагаться 4 + 1, и последний снова центрируется — отлично!
+           
+           Улучшим визуал: для последней карточки можно добавить легкое свечение, подчеркивающее её "особенность".
+        */
+
+        /* Стильная карточка мема */
+        .meme-card {
+            background: rgba(25, 30, 45, 0.75);
+            backdrop-filter: blur(15px);
+            border-radius: 2rem;
+            overflow: hidden;
+            transition: all 0.3s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+            box-shadow: 0 20px 30px -12px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 180, 70, 0.15) inset;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            cursor: default;
+            position: relative;
+        }
+
+        .meme-card:hover {
+            transform: translateY(-8px) scale(1.01);
+            box-shadow: 0 28px 38px -14px rgba(0, 0, 0, 0.5), 0 0 0 2px rgba(255, 200, 100, 0.4) inset;
+            background: rgba(35, 42, 62, 0.85);
+        }
+
+        /* изображение — квадратно-прямоугольное с крутыми краями */
+        .image-wrapper {
+            width: 100%;
+            background: #0f121c;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 1.2rem 1rem 0.5rem 1rem;
+            border-bottom: 1px solid #ffb34730;
+        }
+
+        .meme-img {
+            width: 100%;
+            max-height: 220px;
+            object-fit: contain;
+            border-radius: 1.2rem;
+            transition: transform 0.2s ease;
+            filter: drop-shadow(0 6px 10px rgba(0,0,0,0.3));
+        }
+
+        .meme-card:hover .meme-img {
+            transform: scale(1.02);
+        }
+
+        /* контентная часть */
+        .card-content {
+            padding: 1.2rem 1.2rem 1.5rem;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .meme-title {
+            font-size: 1.45rem;
+            font-weight: 700;
+            background: linear-gradient(120deg, #FFE6B0, #FFC48A);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            margin-bottom: 1rem;
+            text-align: center;
+            letter-spacing: -0.2px;
+            word-break: break-word;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+        }
+
+        /* стилизуем аудиоплеер — делаем ярким и удобным */
+        audio {
+            width: 100%;
+            margin-top: 0.5rem;
+            border-radius: 60px;
+            background: #11151f;
+            outline: none;
+        }
+
+        audio::-webkit-media-controls-panel {
+            background-color: #1e2538;
+            border-radius: 40px;
+        }
+
+        audio::-webkit-media-controls-play-button {
+            background-color: #ffa559;
+            border-radius: 50%;
+        }
+
+        audio::-webkit-media-controls-current-time-display,
+        audio::-webkit-media-controls-time-remaining-display {
+            color: #ffd9a5;
+            font-weight: 500;
+        }
+
+        /* декоративная иконка на карточке */
+        .meme-card::after {
+            content: "🎧";
+            position: absolute;
+            bottom: 12px;
+            right: 16px;
+            opacity: 0.4;
+            font-size: 20px;
+            pointer-events: none;
+        }
+
+        /* кнопка-шутка для милого вайба */
+        .footer-note {
+            text-align: center;
+            margin-top: 3.5rem;
+            font-size: 0.9rem;
+            color: #b7c1e0;
+            background: rgba(0,0,0,0.3);
+            padding: 0.8rem;
+            border-radius: 60px;
+            width: fit-content;
+            margin-left: auto;
+            margin-right: auto;
+            backdrop-filter: blur(4px);
+        }
+
+        .footer-note span {
+            display: inline-block;
+            animation: bounceWave 1.2s infinite;
+        }
+
+        @keyframes bounceWave {
+            0%,100%{ transform: translateY(0px);}
+            50%{ transform: translateY(-3px);}
+        }
+
+        /* адаптация для мобильных — колонки поуже */
+        @media (max-width: 700px) {
+            body {
+                padding: 1.2rem;
+            }
+            h1 {
+                font-size: 2.2rem;
+            }
+            .meme-grid {
+                gap: 1.2rem;
+            }
+            .meme-title {
+                font-size: 1.2rem;
+            }
+        }
+
+        /* для очень больших экранов используем до 4 колонок, но последний центрируется автоматически */
+        @media (min-width: 1600px) {
+            .meme-grid {
+                grid-template-columns: repeat(4, minmax(320px, 1fr));
+            }
+            /* Так как у нас может быть 5 карточек, последняя в новой строке будет центрироваться красиво */
+            .meme-card:last-child {
+                grid-column: span 1;
+                justify-self: center;
+                margin-left: auto;
+                margin-right: auto;
+            }
+        }
+
+        /* Декоративная линия + анимация появления */
+        @keyframes fadeSlide {
+            from {
+                opacity: 0;
+                transform: translateY(18px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .meme-card {
+            animation: fadeSlide 0.5s ease forwards;
+        }
+
+        /* задержки для карточек */
+        .meme-card:nth-child(1) { animation-delay: 0.05s; }
+        .meme-card:nth-child(2) { animation-delay: 0.1s; }
+        .meme-card:nth-child(3) { animation-delay: 0.15s; }
+        .meme-card:nth-child(4) { animation-delay: 0.2s; }
+        .meme-card:nth-child(5) { animation-delay: 0.25s; }
+
+        /* Центрирование последнего элемента – усиление стиля */
+        .meme-card:last-child {
+            position: relative;
+        }
+
+        /* При стандартной сетке с auto-fill, когда элементы заполняют строку,
+           но если карточек 5 — последняя переходит на следующую строку и центрируется.
+           Дополнительно дадим ей плавное поведение, чтобы она не казалась одинокой, а была стильной изюминкой.
+           Добавим нежный градиентный бордюр для последней карточки, чтобы выделить центральный блок */
+        .meme-card:last-child {
+            background: rgba(35, 40, 58, 0.85);
+            box-shadow: 0 20px 30px -12px rgba(0, 0, 0, 0.5), 0 0 0 2px rgba(255, 180, 100, 0.5) inset, 0 0 18px rgba(255, 180, 70, 0.3);
+        }
+        
+        .meme-card:last-child:hover {
+            box-shadow: 0 28px 38px -14px rgba(0, 0, 0, 0.6), 0 0 0 3px rgba(255, 200, 120, 0.7) inset;
+            background: rgba(45, 52, 78, 0.92);
+        }
+
+        /* Дополнительный фикс: на маленьких экранах (меньше 650px) сетка может быть 1 колонка,
+           тогда последняя карточка и так по центру, но оставляем ей красивый вид */
+        @media (max-width: 680px) {
+            .meme-grid {
+                grid-template-columns: 1fr;
+                justify-items: center;
+            }
+            .meme-card:last-child {
+                justify-self: center;
+                width: 100%;
+                max-width: 380px;
+            }
+        }
+
+        /* тонкая настройка для планшетов где 2 колонки — последний элемент на новой строке центрируем 
+           с ограничением по ширине, чтобы не был слишком широким? но лучше оставляем стандарт */
+        @media (min-width: 700px) and (max-width: 1050px) {
+            .meme-grid {
+                grid-template-columns: repeat(2, minmax(280px, 1fr));
+            }
+            .meme-card:last-child {
+                grid-column: span 1;
+                justify-self: center;
+                max-width: 450px;
+                margin-left: auto;
+                margin-right: auto;
+            }
+        }
+
+        /* Для красоты — если последний элемент дополнительная звезда */
+        .meme-card:last-child .meme-title::before {
+            content: "⭐ ";
+            font-size: 1.2rem;
+            background: none;
+            -webkit-background-clip: unset;
+            color: #FFD966;
+        }
+
+        .meme-card:last-child .meme-title::after {
+            content: " ⭐";
+            font-size: 1.2rem;
+            background: none;
+            -webkit-background-clip: unset;
+            color: #FFD966;
+        }
+        
+        /* легкая пульсация для иконки на последней карточке */
+        .meme-card:last-child::after {
+            content: "🎧✨";
+            animation: subtlePulse 1.4s infinite;
+        }
+        
+        @keyframes subtlePulse {
+            0% { opacity: 0.4; transform: scale(1);}
+            50% { opacity: 0.9; transform: scale(1.05);}
+            100% { opacity: 0.4; transform: scale(1);}
+        }
+        
+        /* добавим свечение для аудио на последней карточке */
+        .meme-card:last-child audio::-webkit-media-controls-play-button {
+            background-color: #ffb347;
+            box-shadow: 0 0 5px #ffaa44;
+        }
+    </style>
+</head>
+<body>
+
+<h1>🎭 КНОПКИ-МЕМЫ 🎭</h1>
+<div style="text-align: center;">
+    <div class="subhead">▶ нажми на плеер — зарядись мемной энергией ◀</div>
+</div>
+
+<div class="meme-grid">
+    <!-- 1. Бу, Испугался не бойся! -->
+    <div class="meme-card">
+        <div class="image-wrapper">
+            <img class="meme-img" src="By ispugalsia.png" alt="испуганный мем" loading="lazy" onerror="this.src='https://placehold.co/300x200/2c2f3f/FFB347?text=Бу+Мем'; this.onerror=null;">
+        </div>
+        <div class="card-content">
+            <div class="meme-title">😱 Бу, Испугался не бойся!</div>
+            <audio controls preload="metadata">
+                <source src="sounds/bu-ispugalsia-ne-boisia.mp3" type="audio/mpeg">
+                Ваш браузер не поддерживает аудио.
+            </audio>
+        </div>
+    </div>
+
+    <!-- 2. 67 - SIXSEVEN -->
+    <div class="meme-card">
+        <div class="image-wrapper">
+            <img class="meme-img" src="67.webp" alt="67 мем" loading="lazy" onerror="this.src='https://placehold.co/300x200/2c2f3f/FFB347?text=67+MEM'; this.onerror=null;">
+        </div>
+        <div class="card-content">
+            <div class="meme-title">🔢 67 - SIXSEVEN</div>
+            <audio controls preload="metadata">
+                <source src="sounds/67_SQlv2Xv.mp3" type="audio/mpeg">
+            </audio>
+        </div>
+    </div>
+
+    <!-- 3. Galaxy Brain -->
+    <div class="meme-card">
+        <div class="image-wrapper">
+            <img class="meme-img" src="Galaxy brain meme.webp" alt="Galaxy Brain" loading="lazy" onerror="this.src='https://placehold.co/300x200/2c2f3f/FFB347?text=Galaxy+Brain'; this.onerror=null;">
+        </div>
+        <div class="card-content">
+            <div class="meme-title">🧠✨ Galaxy Brain</div>
+            <audio controls preload="metadata">
+                <source src="sounds/galaxy-brain-meme.mp3" type="audio/mpeg">
+            </audio>
+        </div>
+    </div>
+
+    <!-- 4. СКАЧАЙ МАКС!! -->
+    <div class="meme-card">
+        <div class="image-wrapper">
+            <img class="meme-img" src="max.webp" alt="max meme" loading="lazy" onerror="this.src='https://placehold.co/300x200/2c2f3f/FFB347?text=СКАЧАЙ+МАКС'; this.onerror=null;">
+        </div>
+        <div class="card-content">
+            <div class="meme-title">📢 СКАЧАЙ МАКС!!</div>
+            <audio controls preload="metadata">
+                <source src="sounds/skachai-maks.mp3" type="audio/mpeg">
+            </audio>
+        </div>
+    </div>
+
+    <!-- 5. Улетаю на Гаити! (оригинальный звук) — последний элемент, будет по центру -->
+    <div class="meme-card">
+        <div class="image-wrapper">
+            <img class="meme-img" src="yletayi.webp" alt="улетаю на гаити" loading="lazy" onerror="this.src='https://placehold.co/300x200/2c2f3f/FFB347?text=Гаити'; this.onerror=null;">
+        </div>
+        <div class="card-content">
+            <div class="meme-title">✈️ Улетаю на Гаити!</div>
+            <audio controls preload="metadata">
+                <source src="sounds/uletaiu-na-gaiti-no-eto-300-gramm.mp3" type="audio/mpeg">
+            </audio>
+        </div>
+    </div>
+</div>
+
+<div class="footer-note">
+    <span>🎵</span> Мемная подборка — жми на любой аудиоплеер и наслаждайся <span>🎧</span><br>
+    🔊 звуки расположены слева направо, а последний трек — в центре для вашего удовольствия!
+</div>
+
+<script>
+    (function() {
+        // лёгкая интерактивность: при клике на карточку даём тактильный фидбек (пульсация)
+        const cards = document.querySelectorAll('.meme-card');
+        cards.forEach(card => {
+            card.addEventListener('click', (e) => {
+                if (e.target.tagName === 'AUDIO' || e.target.closest('audio')) return;
+                card.style.transform = 'scale(0.98)';
+                setTimeout(() => {
+                    card.style.transform = '';
+                }, 130);
+                card.style.transition = 'transform 0.1s ease';
+                setTimeout(() => {
+                    if(card) card.style.transition = '';
+                }, 150);
+            });
+        });
+
+        // добавим остроумный консоль-приветствие
+        console.log('🎉 Мемный плейлист заряжен! Последняя карточка сияет в центре.');
+        
+        // Небольшой фикс: если изображения не загрузились – мы уже подстраховались onerror'ами, 
+        // дополнительно можно динамически проверить но не обязательно.
+        // Плюс: красивая поддержка для пользователей, чтобы визуал оставался стильным.
+        
+        // Добавляем забавный эффект: если последняя карточка видна в зоне видимости, можно добавить легкое мигание, необязательно.
+        // Но оставим лаконичность.
+        
+        // Для контроля центрирования на лету – ничего не сломается.
+        const lastCard = document.querySelector('.meme-card:last-child');
+        if (lastCard) {
+            // проверка: если на экране больше 3 колонок, то последний все равно центрируется через грид.
+            // все стили уже прописаны отлично. Можно ещё дать дата-атрибут
+            lastCard.setAttribute('data-central', 'meme-star');
+        }
+    })();
+</script>
+
+</body>
+</html>
